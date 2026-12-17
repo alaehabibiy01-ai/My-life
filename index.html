@@ -1,0 +1,64 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#1b2a4e">
+<title>My Life</title><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon.png">
+<style>
+:root{--bg:#fbf7ee;--card:#fffdf8;--ink:#1b2a4e;--mute:#5d6783;--navy:#1b2a4e;--butter:#f7df8d;--pink:#f5c3cf;--line:#eae2d0}
+[data-t=dark]{--bg:#0f1830;--card:#19264a;--ink:#f8f2e4;--mute:#b6bdd4;--navy:#2b3d6b;--line:#31406a;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 ui-rounded,-apple-system,sans-serif;padding:env(safe-area-inset-top) 0 90px}
+main{max-width:900px;margin:auto;padding:16px;display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));align-items:start}
+h1,h2{font-family:"New York",ui-serif,Georgia,serif;margin:0 0 10px}h2{font-size:1.15rem}
+section{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px}
+.hero{grid-column:1/-1;background:var(--navy);color:#fbf7ee;border:0;border-radius:26px 26px 26px 6px}
+input,select,button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:9px 12px;min-width:0}
+button{background:var(--butter);color:#1b2a4e;border:0;font-weight:600}button.p{background:var(--pink)}
+.row{display:flex;gap:8px;align-items:center;margin:6px 0}.row>.g{flex:1}
+.bar{height:10px;background:var(--line);border-radius:9px;overflow:hidden}.bar i{display:block;height:100%;background:var(--pink)}.hero .bar i{background:var(--butter)}
+.days{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;font-size:.8rem}.days b{padding:7px 0;border-radius:9px;font-weight:400}
+.chart{display:flex;gap:6px;height:90px;align-items:end}.chart div{flex:1;background:var(--pink);border-radius:6px 6px 0 0;min-height:3px}
+nav{position:fixed;bottom:0;left:0;right:0;background:#1b2a4e;display:flex;justify-content:center;gap:4px;padding:8px 6px calc(8px + env(safe-area-inset-bottom))}
+nav button{background:none;color:#fbf7ee;flex:1;max-width:120px;padding:8px 2px;font-size:.85rem}nav button.on{background:var(--butter);color:#1b2a4e}
+.done{text-decoration:line-through;color:var(--mute)}small{color:var(--mute)}
+</style></head><body><main id="m"></main><nav id="n"></nav>
+<script>
+const K='mylife';let S={days:{},habits:['Read 10 minutes','Stretch','German practice'],tasks:[],goals:[{n:'Reach German B1',p:0}],skills:[],theme:''};
+try{S={...S,...JSON.parse(localStorage.getItem(K))}}catch(e){}
+const iso=d=>new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10),today=()=>iso(new Date());
+const day=(k=today())=>S.days[k]||{water:0,steps:'',sleep:'',weight:'',work:'',de:0,h:[]};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+let tab='Home',sel=today();
+function save(){try{localStorage.setItem(K,JSON.stringify(S))}catch(e){alert('Could not save. Export a backup.')}render()}
+function set(f,v){const d=day();d[f]=v;S.days[today()]=d;save()}
+const card=(t,h,c='')=>`<section class="${c}"><h2>${t}</h2>${h}</section>`;
+const bar=p=>`<div class="bar"><i style="width:${Math.min(100,p)}%"></i></div>`;
+const last=n=>[...Array(n)].map((_,i)=>{const d=new Date;d.setDate(d.getDate()-n+1+i);return iso(d)});
+const water=()=>card('Water',`<p>${day().water} of 8 glasses</p>${bar(day().water*12.5)}<div class="row"><button onclick="set('water',day().water+1)">Add a glass</button><button class="p" onclick="set('water',Math.max(0,day().water-1))">Undo</button></div>`);
+const habits=()=>card('Habits',S.habits.map((h,i)=>`<label class="row"><input type="checkbox" ${day().h.includes(h)?'checked':''} onchange="tick(${i})"><span class="g">${esc(h)}</span><button class="p" aria-label="Delete habit" onclick="rm('habits',${i})">×</button></label>`).join('')+add('habits','New habit'));
+const add=(k,ph,date)=>`<div class="row"><input class="g" id="${k}" placeholder="${ph}">${date?`<input type="date" id="${k}d" value="${sel}">`:''}<button onclick="push('${k}')">Add</button></div>`;
+function push(k){const n=document.getElementById(k).value.trim();if(!n)return;S[k].push(k=='habits'?n:k=='goals'?{n,p:0}:{n,d:document.getElementById(k+'d').value,x:false});save()}
+function rm(k,i){if(confirm('Delete this item?')){S[k].splice(i,1);save()}}
+function tick(i){const h=S.habits[i],a=day().h;set('h',a.includes(h)?a.filter(x=>x!=h):[...a,h])}
+const taskList=a=>a.map(t=>{const i=S.tasks.indexOf(t);return`<div class="row"><input type="checkbox" aria-label="Done" ${t.x?'checked':''} onchange="S.tasks[${i}].x=this.checked;save()"><span class="g ${t.x?'done':''}">${esc(t.n)} <small>${t.d}</small></span><button class="p" aria-label="Delete task" onclick="rm('tasks',${i})">×</button></div>`}).join('')||'<small>No tasks here yet. Add one in Plan.</small>';
+function cal(){const n=new Date,y=n.getFullYear(),mo=n.getMonth();let h='<b></b>'.repeat((new Date(y,mo,1).getDay()+6)%7);
+for(let i=1;i<=new Date(y,mo+1,0).getDate();i++){const k=iso(new Date(y,mo,i)),d=day(k),c=S.habits.filter(x=>d.h.includes(x)).length;h+=`<b onclick="sel='${k}';tab='Plan';render()" style="${c?'background:var(--butter);color:#1b2a4e;':''}${k==sel?'outline:2px solid var(--pink)':''}">${i}${S.tasks.some(t=>t.d==k)?'•':''}</b>`}
+return card(n.toLocaleString('en',{month:'long',year:'numeric'}),`<div class="days">${['M','T','W','T','F','S','S'].map(x=>`<b>${x}</b>`).join('')}${h}</div><small>Yellow: habits done. Dot: task due.</small>`)}
+const num=(f,l,m)=>`<label class="row"><span class="g">${l}</span><input type="number" min="0" step="${m}" style="width:110px" value="${day()[f]}" onchange="set('${f}',this.value)"></label>`;
+const chart=(f,l)=>{const v=last(7).map(k=>+day(k)[f]||0),mx=Math.max(...v,1);return card(l,`<div class="chart">${v.map(x=>`<div title="${x}" style="height:${x/mx*100}%"></div>`).join('')}</div><small>Last 7 days, today on the right</small>`)};
+const skills=['Vocabulary','Grammar','Reading','Listening','Writing','Speaking'];
+const views={
+Home(){const d=day(),done=S.habits.filter(x=>d.h.includes(x)).length,p=Math.round((done+Math.min(d.water,8)/8)/(S.habits.length+1)*100);
+return `<section class="hero"><h1>${new Date().toLocaleDateString('en',{weekday:'long',day:'numeric',month:'long'})}</h1><p>${p}% of today done</p>${bar(p)}</section>`+water()+habits()+card('Due today and overdue',taskList(S.tasks.filter(t=>!t.x&&t.d<=today())))},
+Health(){return water()+card('Today',num('steps','Steps',1)+num('work','Workout or walk (min)',1)+num('sleep','Sleep (hours)',.5)+num('weight','Weight (kg)',.1))+chart('steps','Steps')+chart('sleep','Sleep')+habits()},
+German(){const left=Math.max(0,Math.ceil((new Date(2027,8,30)-new Date)/864e5));
+return `<section class="hero"><h1>B1 by September 2027</h1><p>${left} days left. Currently working on A1.</p></section>`+card('Study today',`<p>${day().de} minutes</p><button onclick="set('de',day().de+15)">Add 15 minutes</button> <button class="p" onclick="set('de',0)">Reset</button>`)+chart('de','Study minutes')+card('A1 skills I feel ready in',bar(S.skills.length/6*100)+skills.map(s=>`<label class="row"><input type="checkbox" ${S.skills.includes(s)?'checked':''} onchange="this.checked?S.skills.push('${s}'):S.skills=S.skills.filter(x=>x!='${s}');save()">${s}</label>`).join(''))},
+Plan(){return cal()+card('Tasks and reminders',add('tasks','New task',1)+taskList([...S.tasks].sort((a,b)=>a.x-b.x||a.d.localeCompare(b.d))))+card('Goals',S.goals.map((g,i)=>`<div class="row"><span class="g">${esc(g.n)}</span>${g.p}%<button class="p" aria-label="Delete goal" onclick="rm('goals',${i})">×</button></div><input type="range" style="width:100%" value="${g.p}" onchange="S.goals[${i}].p=+this.value;save()">`).join('')+add('goals','New goal'))},
+More(){return card('Appearance',`<button onclick="S.theme=S.theme?'':'dark';save()">Switch light or dark</button>`)+card('Backup',`<p><button onclick="backup()">Export backup</button></p><label>Restore a backup <input type="file" accept=".json" onchange="restore(this.files[0])"></label>`)+card('Daily reminders',`<p>Adds repeating alerts to your Apple Calendar: water at 10, 13, 16 and 19, German at 18, workout at 8.</p><button onclick="ics()">Get reminder file</button>`)}};
+function file(name,type,text){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click()}
+function backup(){file('mylife-backup.json','application/json',JSON.stringify(S))}
+async function restore(f){try{const j=JSON.parse(await f.text());if(!j.days||!Array.isArray(j.tasks))throw 0;if(confirm('Replace current data?')){S={...S,...j};save()}}catch(e){alert('That is not a My Life backup.')}}
+function ics(){const t=today().replace(/-/g,''),ev=[['Drink water',10],['Drink water',13],['Drink water',16],['Drink water',19],['German study',18],['Workout',8]].map(([n,h])=>`BEGIN:VEVENT\r\nUID:${n.replace(/ /g,'')}${h}@mylife\r\nDTSTAMP:${t}T000000Z\r\nDTSTART:${t}T${String(h).padStart(2,'0')}0000\r\nDURATION:PT10M\r\nRRULE:FREQ=DAILY\r\nSUMMARY:${n}\r\nBEGIN:VALARM\r\nTRIGGER:PT0M\r\nACTION:DISPLAY\r\nDESCRIPTION:${n}\r\nEND:VALARM\r\nEND:VEVENT`).join('\r\n');file('reminders.ics','text/calendar',`BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//mylife//EN\r\n${ev}\r\nEND:VCALENDAR`)}
+function render(){document.documentElement.dataset.t=S.theme;m.innerHTML=views[tab]();n.innerHTML=Object.keys(views).map(v=>`<button class="${v==tab?'on':''}" onclick="tab='${v}';render();scrollTo(0,0)">${v}</button>`).join('')}
+const m=document.getElementById('m'),n=document.getElementById('n');render();
+document.addEventListener('visibilitychange',()=>document.hidden||render());
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
+</script></body></html>
